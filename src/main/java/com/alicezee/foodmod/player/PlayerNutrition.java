@@ -47,6 +47,8 @@ public class PlayerNutrition {
     public int caffeineHurtTimer;
     public Fitness.BodyTier bodyTier = Fitness.BodyTier.VERY_FIT;
     public boolean dirty;
+    public float lastSyncedCaffeine;
+    public Fitness.BodyTier lastSyncedBody = Fitness.BodyTier.VERY_FIT;
 
     public PlayerNutrition() {}
 
@@ -205,11 +207,14 @@ public class PlayerNutrition {
     }
 
     public void decayCaffeine() {
+        float previous = caffeineMg;
         caffeineMg = Fitness.caffeineAfterTicks(caffeineMg, 1);
         if (caffeineMg < 0.01f) {
             caffeineMg = 0;
         }
-        markDirty();
+        if (Math.abs(previous - caffeineMg) >= 0.25f || (previous > 0 && caffeineMg == 0)) {
+            markDirty();
+        }
     }
 
     public void rolloverDay() {

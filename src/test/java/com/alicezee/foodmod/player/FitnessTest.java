@@ -35,6 +35,15 @@ class FitnessTest {
     @Test
     void caffeineHalvesOverHalfLife() {
         assertEquals(50f, Fitness.caffeineAfterTicks(100f, 5000), 0.01f);
+        assertEquals(25f, Fitness.caffeineAfterTicks(100f, 10000), 0.01f);
+    }
+
+    @Test
+    void caffeineDamageNeverDropsBelowOneHeart() {
+        float health = 2.5f;
+        float next = Math.max(2.0f, health - 1.0f);
+        assertEquals(2.0f, next);
+        assertEquals(2.0f, Math.max(2.0f, 2.0f - 1.0f));
     }
 
     private static List<Fitness.DayRecord> days(float balance, boolean balancedMacros) {

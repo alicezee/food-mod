@@ -91,7 +91,7 @@ public final class MachineRecipes {
         ItemStack ice = items.getStackInSlot(1);
         boolean iceOk = ice.is(Items.ICE) || ice.is(Items.PACKED_ICE);
         if (!iceOk) return null;
-        if (isCleanWater(water) || water.is(Items.POTION)) {
+        if (isCleanWater(water)) {
             return new Match(List.of(water.copyWithCount(1), ice.copyWithCount(1)), List.of(new ItemStack(ModItems.ICE_CUBES.get(), 4), new ItemStack(Items.GLASS_BOTTLE)), 600);
         }
         if (water.is(Items.WATER_BUCKET) || water.is(ModItems.CLEAN_WATER_BUCKET.get())) {

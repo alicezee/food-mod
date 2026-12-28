@@ -89,8 +89,19 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
         if (level.isClientSide) {
             return;
         }
+        if (be.isIdle()) {
+            if (be.progress != 0) {
+                be.progress = 0;
+                be.setChanged();
+            }
+            be.setWorking(false);
+            if (be.kind.fueled) {
+                be.setLit(false);
+            }
+            return;
+        }
         boolean sunlit = level.canSeeSky(pos.above()) && level.isDay() && level.getBrightness(LightLayer.SKY, pos.above()) > 8;
-        boolean heated = isHeated(level, pos);
+        boolean heated = be.kind == MachineKind.SALT_EVAPORATOR && isHeated(level, pos);
         if (be.kind.fueled) {
             be.tickFuel();
             if (be.fuel <= 0) {
@@ -122,7 +133,18 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
             be.progress = 0;
             level.playSound(null, pos, ModSounds.MACHINE_FINISH.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
         }
-        be.setChanged();
+        if (be.progress % 10 == 0) {
+            be.setChanged();
+        }
+    }
+
+    private boolean isIdle() {
+        for (int i = 0; i < kind.inputs; i++) {
+            if (!items.getStackInSlot(i).isEmpty()) {
+                return false;
+            }
+        }
+        return progress == 0;
     }
 
     private void finish(MachineRecipes.Match match) {
@@ -136,9 +158,6 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
                 items.setStackInSlot(1, ItemStack.EMPTY);
                 cartridgeUses = 0;
             }
-        }
-        if (kind == MachineKind.CHEESE_PRESS || kind == MachineKind.BUTTER_CHURN || kind == MachineKind.SALT_EVAPORATOR) {
-            // buckets returned in produce list
         }
     }
 
@@ -183,14 +202,33 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
     }
 
     private boolean canOutput(MachineRecipes.Match match) {
-        int needed = match.produce().size();
-        int free = 0;
+        ItemStack[] snapshot = new ItemStack[kind.outputs];
         for (int i = 0; i < kind.outputs; i++) {
-            if (items.getStackInSlot(kind.firstOutput() + i).isEmpty()) {
-                free++;
+            snapshot[i] = items.getStackInSlot(kind.firstOutput() + i).copy();
+        }
+        for (ItemStack output : match.produce()) {
+            if (!insertInto(snapshot, output.copy())) {
+                return false;
             }
         }
-        return free >= Math.min(needed, kind.outputs) || kind.outputs >= needed;
+        return true;
+    }
+
+    private static boolean insertInto(ItemStack[] slots, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return true;
+        }
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i].isEmpty()) {
+                slots[i] = stack;
+                return true;
+            }
+            if (ItemStack.isSameItemSameComponents(slots[i], stack) && slots[i].getCount() + stack.getCount() <= slots[i].getMaxStackSize()) {
+                slots[i].grow(stack.getCount());
+                return true;
+            }
+        }
+        return false;
     }
 
     private void insertOutput(ItemStack stack) {
@@ -221,8 +259,8 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
         ItemStack fuelStack = items.getStackInSlot(kind.fuelSlot());
         int burn = fuelStack.getBurnTime(RecipeType.SMELTING);
         if (burn > 0) {
-            maxFuel = Math.max(1, burn / 8);
-            fuel = maxFuel;
+            maxFuel = Math.max(1, burn * 8 / 8);
+            fuel = Math.max(burn * 3 / 2, 1);
             ItemStack remainder = fuelStack.getCraftingRemainingItem();
             fuelStack.shrink(1);
             if (fuelStack.isEmpty() && !remainder.isEmpty()) {

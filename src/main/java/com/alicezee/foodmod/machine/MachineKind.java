@@ -5,11 +5,11 @@ public enum MachineKind {
     COFFEE_GRINDER(1, 1, 80, false),
     ROASTER(1, 1, 300, true),
     CARBONATOR(2, 1, 100, false),
-    CHEESE_PRESS(2, 1, 2400, false),
+    CHEESE_PRESS(2, 2, 2400, false),
     DRYING_RACK(3, 3, 2400, false),
-    ICE_BOX(2, 1, 600, false),
-    SALT_EVAPORATOR(1, 1, 1200, false),
-    BUTTER_CHURN(1, 2, 240, false),
+    ICE_BOX(2, 2, 600, false),
+    SALT_EVAPORATOR(1, 2, 1200, false),
+    BUTTER_CHURN(1, 3, 240, false),
     SAND_GRAVEL_COLUMN(3, 3, 60, false),
     PURIFIER_TANK(1, 1, 400, false);
 

@@ -12,7 +12,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -44,8 +46,13 @@ public class WaterFilterBlock extends Block {
     }
 
     @Override
-    protected boolean canSurvive(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
-        return nextToWater((LevelAccessor) level, pos);
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return level instanceof LevelAccessor accessor && nextToWater(accessor, pos);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        return canSurvive(state, level, pos) ? state : Blocks.AIR.defaultBlockState();
     }
 
     @Override
@@ -54,19 +61,26 @@ public class WaterFilterBlock extends Block {
             return ItemInteractionResult.FAIL;
         }
         int uses = state.getValue(USES);
-        if (stack.is(Items.SAND) || stack.is(Items.CHARCOAL) || stack.is(ModItems.CHARCOAL_FILTER_CARTRIDGE.get())) {
+        if (stack.is(ModItems.CHARCOAL_FILTER_CARTRIDGE.get())) {
             if (!level.isClientSide) {
-                int restored = stack.is(ModItems.CHARCOAL_FILTER_CARTRIDGE.get()) ? 48 : 16;
-                level.setBlock(pos, state.setValue(USES, restored), Block.UPDATE_ALL);
+                level.setBlock(pos, state.setValue(USES, 48), Block.UPDATE_ALL);
                 if (!player.getAbilities().instabuild) {
                     stack.shrink(1);
-                    if (!stack.is(ModItems.CHARCOAL_FILTER_CARTRIDGE.get())) {
-                        // sand + charcoal repair: consume the other if present
-                        ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-                        if (stack.is(Items.SAND) && other.is(Items.CHARCOAL) || stack.is(Items.CHARCOAL) && other.is(Items.SAND)) {
-                            other.shrink(1);
-                        }
-                    }
+                }
+            }
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (stack.is(Items.SAND) || stack.is(Items.CHARCOAL)) {
+            ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+            boolean pair = stack.is(Items.SAND) && other.is(Items.CHARCOAL) || stack.is(Items.CHARCOAL) && other.is(Items.SAND);
+            if (!pair) {
+                return ItemInteractionResult.FAIL;
+            }
+            if (!level.isClientSide) {
+                level.setBlock(pos, state.setValue(USES, 16), Block.UPDATE_ALL);
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                    other.shrink(1);
                 }
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
@@ -77,6 +91,12 @@ public class WaterFilterBlock extends Block {
                 ItemStack clean = new ItemStack(ModItems.CLEAN_WATER_BOTTLE.get());
                 if (!player.addItem(clean)) {
                     player.drop(clean, false);
+                }
+                if (!player.getAbilities().instabuild) {
+                    ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+                    if (!player.addItem(bottle)) {
+                        player.drop(bottle, false);
+                    }
                 }
                 level.setBlock(pos, state.setValue(USES, uses - 1), Block.UPDATE_ALL);
                 level.playSound(null, pos, ModSounds.MACHINE_FINISH.get(), SoundSource.BLOCKS, 0.7f, 1.2f);

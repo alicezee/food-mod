@@ -88,13 +88,15 @@ public final class ModItems {
             () -> new BucketItem(Fluids.WATER, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
     public static final DeferredItem<Item> ALLERGY_RELIEF = ITEMS.register("allergy_relief",
-            () -> new NutritionItem(new Item.Properties().stacksTo(16)));
+            () -> new com.alicezee.foodmod.item.UsablePotionItem(new Item.Properties().stacksTo(16)
+                    .food(new FoodProperties.Builder().alwaysEdible().nutrition(0).saturationModifier(0).build())));
     public static final DeferredItem<Item> ALLERGEN_POTION = ITEMS.register("allergen_potion",
-            () -> new NutritionItem(new Item.Properties().stacksTo(16)));
+            () -> new com.alicezee.foodmod.item.UsablePotionItem(new Item.Properties().stacksTo(16)
+                    .food(new FoodProperties.Builder().alwaysEdible().nutrition(0).saturationModifier(0).build())));
     public static final DeferredItem<Item> ALLERGEN_SPLASH = ITEMS.register("allergen_splash",
-            () -> new NutritionItem(new Item.Properties().stacksTo(16)));
+            () -> new com.alicezee.foodmod.item.AreaAllergyItem(new Item.Properties().stacksTo(16), false));
     public static final DeferredItem<Item> ALLERGEN_LINGERING = ITEMS.register("allergen_lingering",
-            () -> new NutritionItem(new Item.Properties().stacksTo(16)));
+            () -> new com.alicezee.foodmod.item.AreaAllergyItem(new Item.Properties().stacksTo(16), true));
 
     public static final DeferredItem<BlockItem> WATER_FILTER = blockItem("water_filter", () -> ModBlocks.WATER_FILTER.get());
     public static final DeferredItem<BlockItem> SAND_GRAVEL_COLUMN = blockItem("sand_gravel_column", () -> ModBlocks.SAND_GRAVEL_COLUMN.get());

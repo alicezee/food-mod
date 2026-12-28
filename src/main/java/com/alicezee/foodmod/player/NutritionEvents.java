@@ -40,11 +40,14 @@ import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
 
 public final class NutritionEvents {
     private static long lastDayTime = -1;
+    private static final AttributeModifier CAFFEINE_SPEED = new AttributeModifier(id("caffeine"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier BODY_SPEED = new AttributeModifier(id("body"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier BODY_DAMAGE = new AttributeModifier(id("body_damage"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    private static final AttributeModifier SUGAR_ATTACK = new AttributeModifier(id("sugar"), -0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private NutritionEvents() {}
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.MILLSTONE.get(), (be, side) -> new net.neoforged.neoforge.items.wrapper.InvWrapper(new MachineInv(be)));
         registerMachine(event, ModBlockEntities.MILLSTONE.get());
         registerMachine(event, ModBlockEntities.COFFEE_GRINDER.get());
         registerMachine(event, ModBlockEntities.ROASTER.get());
@@ -59,7 +62,7 @@ public final class NutritionEvents {
     }
 
     private static void registerMachine(RegisterCapabilitiesEvent event, net.minecraft.world.level.block.entity.BlockEntityType<MachineBlockEntity> type) {
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, (be, side) -> new MachineItemHandler(be, side));
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, com.alicezee.foodmod.machine.MachineItemHandler::new);
     }
 
     public static PlayerNutrition data(Player player) {
@@ -76,8 +79,56 @@ public final class NutritionEvents {
             int count = data.rollStartingAllergies(player.getRandom());
             player.sendSystemMessage(Component.translatable("message.foodmod.allergies", count));
         }
-        data.lastSeenDay = currentDay(player.serverLevel());
+        data.lastSeenDay = currentDay(player.server.getLevel(Level.OVERWORLD) != null ? player.server.getLevel(Level.OVERWORLD) : player.serverLevel());
         ModNetworking.sync(player);
+        ModNetworking.syncBody(player);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ModNetworking.sync(player);
+            ModNetworking.syncBody(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            ModNetworking.sync(player);
+            ModNetworking.syncBody(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getEntity() instanceof ServerPlayer tracker && event.getTarget() instanceof ServerPlayer target) {
+            ModNetworking.syncBodyTo(tracker, target);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post event) {
+        ServerLevel overworld = event.getServer().getLevel(Level.OVERWORLD);
+        if (overworld == null) {
+            return;
+        }
+        long time = overworld.getDayTime();
+        boolean dawn = DayClock.crossedDawn(lastDayTime, time);
+        lastDayTime = time;
+        if (!dawn || !overworld.getGameRules().getBoolean(FoodMod.DAY_ROLLOVER)) {
+            return;
+        }
+        long day = currentDay(overworld);
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            PlayerNutrition data = data(player);
+            if (DayClock.shouldRollover(data.lastSeenDay, day)) {
+                data.rolloverDay();
+                ModNetworking.syncBody(player);
+            }
+            data.lastSeenDay = day;
+            data.markDirty();
+        }
     }
 
     @SubscribeEvent
@@ -97,8 +148,11 @@ public final class NutritionEvents {
         data.decayCaffeine();
         applyEffects(serverPlayer, data);
         blockVeryHeavyGaps(serverPlayer, data);
-        handleDay(serverPlayer, data);
-        if (player.tickCount % 10 == 0 || data.dirty) {
+        skipOfflineDays(serverPlayer, data);
+        if (data.bodyTier != data.lastSyncedBody) {
+            ModNetworking.syncBody(serverPlayer);
+        }
+        if (data.dirty) {
             ModNetworking.sync(serverPlayer);
         }
     }
@@ -142,12 +196,16 @@ public final class NutritionEvents {
         }
         if (dirtyDrink && FoodModConfig.DIRTY_WATER_ENABLED.get() && player.getRandom().nextFloat() < 0.30f) {
             player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600, 0));
-            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 300, 0));
+            player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 600, 0));
         }
         if (FoodModConfig.ALLERGIES_ENABLED.get()) {
             if (data.reactsTo(nutrition.allergens())) {
                 player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0));
+            }
+            if (data.prevFat < DailyValues.FAT * 0.50f && stack.getFoodProperties(player) != null) {
+                float sat = player.getFoodData().getSaturationLevel();
+                player.getFoodData().setSaturation(Math.max(0, sat * 0.75f));
             }
             if (stack.is(Items.PUFFERFISH) && player.getRandom().nextFloat() < 0.10f) {
                 data.gainRandomAllergy(player.getRandom());
@@ -200,6 +258,7 @@ public final class NutritionEvents {
         if (stack.is(Items.MILK_BUCKET)) {
             player.clearFire();
         }
+        tryDrinkFromWater(player, stack);
     }
 
     @SubscribeEvent
@@ -224,17 +283,26 @@ public final class NutritionEvents {
         if (event.getItemStack().is(ModItems.DIRTY_WATER_BOTTLE.get()) && level.getBlockState(pos).is(Blocks.CAULDRON) && !level.isClientSide) {
             CauldronPurity.setDirty(level, pos, true);
         }
-        if (event.getItemStack().isEmpty() && level.getFluidState(pos).is(Fluids.WATER) && player.getMainHandItem().isEmpty()) {
-            if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-                PlayerNutrition data = data(serverPlayer);
-                data.addIntake(0, 0, 0, 0, 0, 0, 250, 0);
-                if (FoodModConfig.DIRTY_WATER_ENABLED.get() && serverPlayer.getRandom().nextFloat() < 0.30f) {
-                    serverPlayer.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600, 0));
-                    serverPlayer.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 300, 0));
-                }
-                ModNetworking.sync(serverPlayer);
-            }
+    }
+
+    private static void tryDrinkFromWater(Player player, ItemStack stack) {
+        if (!(player instanceof ServerPlayer serverPlayer) || player.level().isClientSide) {
+            return;
         }
+        if (stack.is(Items.GLASS_BOTTLE) || stack.is(Items.BUCKET)) {
+            return;
+        }
+        HitResult hit = player.pick(5.0, 0, true);
+        if (!(hit instanceof BlockHitResult blockHit) || !player.level().getFluidState(blockHit.getBlockPos()).is(Fluids.WATER)) {
+            return;
+        }
+        PlayerNutrition data = data(serverPlayer);
+        data.addIntake(0, 0, 0, 0, 0, 0, 250, 0);
+        if (FoodModConfig.DIRTY_WATER_ENABLED.get() && serverPlayer.getRandom().nextFloat() < 0.30f) {
+            serverPlayer.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600, 0));
+            serverPlayer.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 600, 0));
+        }
+        data.markDirty();
     }
 
     @SubscribeEvent
@@ -263,25 +331,15 @@ public final class NutritionEvents {
         }
     }
 
-    private static void handleDay(ServerPlayer player, PlayerNutrition data) {
+    private static void skipOfflineDays(ServerPlayer player, PlayerNutrition data) {
         ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
-        if (overworld == null || !overworld.getGameRules().getBoolean(FoodMod.DAY_ROLLOVER)) {
-            data.lastSeenDay = currentDay(player.serverLevel());
+        if (overworld == null) {
             return;
         }
         long day = currentDay(overworld);
-        long time = overworld.getDayTime() % 24000L;
-        if (lastDayTime >= 0 && time < lastDayTime && time < 100) {
-            if (data.lastSeenDay >= 0 && data.lastSeenDay < day) {
-                data.rolloverDay();
-            }
-            data.lastSeenDay = day;
-        }
-        lastDayTime = time;
         if (data.lastSeenDay < 0) {
             data.lastSeenDay = day;
-        } else if (data.lastSeenDay < day && time >= 100) {
-            // Offline days are skipped entirely.
+        } else if (DayClock.skippedOfflineDays(data.lastSeenDay, day, DayClock.crossedDawn(lastDayTime, overworld.getDayTime()))) {
             data.lastSeenDay = day;
         }
     }
@@ -292,16 +350,13 @@ public final class NutritionEvents {
 
     private static void applyEffects(ServerPlayer player, PlayerNutrition data) {
         player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(id("body"));
-        player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(id("body"));
+        player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(id("body_damage"));
         player.getAttribute(Attributes.ATTACK_SPEED).removeModifier(id("sugar"));
         player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(id("caffeine"));
         player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(id("swim"));
 
         if (data.hydrationMl < DailyValues.HYDRATION_ML * 0.25f) {
             player.setSprinting(false);
-        }
-        if (data.calories < DailyValues.CALORIES * 0.25f) {
-            player.getFoodData().setSaturation(Math.min(player.getFoodData().getSaturationLevel(), 0));
         }
         if (data.carbs < DailyValues.CARBS * 0.25f) {
             player.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 40, 0, true, false, true));
@@ -310,20 +365,21 @@ public final class NutritionEvents {
             player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, true, false, true));
         }
         if (data.prevSugar < DailyValues.SUGAR * 0.50f) {
-            player.getAttribute(Attributes.ATTACK_SPEED).addTransientModifier(new AttributeModifier(
-                            id("sugar"), -0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+            player.getAttribute(Attributes.ATTACK_SPEED).addTransientModifier(SUGAR_ATTACK);
         }
         if (FoodModConfig.CAFFEINE_EFFECTS_ENABLED.get()) {
             if (data.caffeineMg >= DailyValues.CAFFEINE_SWEET_MIN && data.caffeineMg <= DailyValues.CAFFEINE_LIMIT) {
-                player.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(new AttributeModifier(
-                        id("caffeine"), 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                player.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(CAFFEINE_SPEED);
+                if (player.isSwimming()) {
+                    player.setDeltaMovement(player.getDeltaMovement().multiply(1.10, 1.0, 1.10));
+                }
             }
             if (data.caffeineMg > DailyValues.CAFFEINE_LIMIT) {
                 data.caffeineHurtTimer++;
                 if (data.caffeineHurtTimer >= 600) {
                     data.caffeineHurtTimer = 0;
                     if (player.getHealth() > 2.0f) {
-                        player.hurt(player.damageSources().magic(), 1.0f);
+                        player.setHealth(Math.max(2.0f, player.getHealth() - 1.0f));
                     }
                 }
             } else {
@@ -335,10 +391,8 @@ public final class NutritionEvents {
                 case VERY_HEAVY -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, true, false, true));
                 case HEAVY -> player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, true, false, true));
                 case VERY_FIT -> {
-                    player.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(new AttributeModifier(
-                            id("body"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-                    player.getAttribute(Attributes.ATTACK_DAMAGE).addTransientModifier(new AttributeModifier(
-                            id("body"), 0.10, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                    player.getAttribute(Attributes.MOVEMENT_SPEED).addTransientModifier(BODY_SPEED);
+                    player.getAttribute(Attributes.ATTACK_DAMAGE).addTransientModifier(BODY_DAMAGE);
                 }
                 case UNDERWEIGHT -> player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 40, 0, true, false, true));
                 case VERY_UNDERWEIGHT -> {
@@ -348,9 +402,6 @@ public final class NutritionEvents {
                 default -> {
                 }
             }
-        }
-        if (data.prevFiber < DailyValues.FIBER * 0.50f && player.tickCount % 80 == 0) {
-            player.causeFoodExhaustion(0.4f);
         }
     }
 
