@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "minecraft:ice"
+    },
+    "P": {
+      "item": "minecraft:oak_planks"
+    }
+  },
+  "pattern": [
+    "PIP",
+    "I I",
+    "PPP"
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:ice_box"
+  }
+}

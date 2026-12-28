@@ -1,0 +1,5 @@
+{
+  "machine_work": {"sounds": ["foodmod:machine_work"]},
+  "machine_finish": {"sounds": ["foodmod:machine_finish"]},
+  "machine_insert": {"sounds": ["foodmod:machine_insert"]}
+}

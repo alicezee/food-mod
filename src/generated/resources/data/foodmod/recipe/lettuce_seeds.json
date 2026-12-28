@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "foodmod:lettuce"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:lettuce_seeds"
+  }
+}

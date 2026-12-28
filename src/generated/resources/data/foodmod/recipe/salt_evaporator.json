@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "G": {
+      "item": "minecraft:glass_pane"
+    },
+    "T": {
+      "item": "minecraft:terracotta"
+    }
+  },
+  "pattern": [
+    "TTT",
+    "TGT"
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:salt_evaporator"
+  }
+}

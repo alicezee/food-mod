@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "foodmod:garlic"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:garlic_clove"
+  }
+}
