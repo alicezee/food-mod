@@ -28,6 +28,7 @@ bin/
 
 run/
 run-server/
+run-server-answers/
 run-gametest/
 !**/src/**/run/
 **/src/generated/**/.cache/

@@ -193,6 +193,9 @@ public final class FoodModGameTests {
         helper.assertTrue(data.calories == 4000 && data.carbs == 275 && data.hydrationMl == 2560, "caps");
         data.drainFromExhaustion(1000, 25);
         helper.assertTrue(data.calories == 0 && data.hydrationMl == 0, "floors");
+        var jalapeno = com.alicezee.foodmod.nutrition.NutritionRegistry.get(new ItemStack(ModItems.JALAPENO.get()));
+        helper.assertTrue(jalapeno.heat() == 1, "raw jalapeno is heat 1");
+        helper.assertTrue(!data.catchesFire(jalapeno.heat()), "raw jalapeno does not set fire");
         helper.assertTrue(data.catchesFire(3), "heat 3 fires at tolerance 1");
         for (int i = 0; i < 5; i++) data.recordSpicyMeal();
         helper.assertTrue(data.spiceTolerance == 2 && !data.catchesFire(3), "tolerance gain");
@@ -200,6 +203,30 @@ public final class FoodModGameTests {
         int count = rolled.rollStartingAllergies(helper.getLevel().random);
         helper.assertTrue(count == rolled.allergies.size() && count <= 2, "allergy roll");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void grinderEvaporatorChurnGuis(GameTestHelper helper) {
+        checkMachineGui(helper, ModBlocks.COFFEE_GRINDER.get(), new ItemStack(ModItems.ROASTED_COFFEE_BEANS.get(), 2), 1);
+        checkMachineGui(helper, ModBlocks.SALT_EVAPORATOR.get(), new ItemStack(Items.WATER_BUCKET), 2);
+        checkMachineGui(helper, ModBlocks.BUTTER_CHURN.get(), new ItemStack(Items.MILK_BUCKET), 3);
+        helper.succeed();
+    }
+
+    private static void checkMachineGui(GameTestHelper helper, net.minecraft.world.level.block.Block block, ItemStack input, int outputs) {
+        MachineBlockEntity machine = place(helper, block);
+        var player = helper.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+        var menu = new com.alicezee.foodmod.machine.MachineMenu(1, player.getInventory(), machine, machine.data());
+        helper.assertTrue(menu.slots.size() == machine.kind().slotCount() + 36, block + " gui slots");
+        helper.assertTrue(machine.kind().outputs == outputs, block + " outputs");
+        MachineItemHandler top = new MachineItemHandler(machine, Direction.UP);
+        MachineItemHandler bottom = new MachineItemHandler(machine, Direction.DOWN);
+        helper.assertTrue(top.insertItem(0, input, false).isEmpty(), block + " top insert");
+        helper.assertTrue(!bottom.insertItem(0, input.copy(), true).isEmpty(), block + " bottom rejects insert");
+        machine.items().setStackInSlot(machine.kind().firstOutput(), new ItemStack(Items.BUCKET));
+        helper.assertTrue(!bottom.extractItem(machine.kind().firstOutput(), 1, true).isEmpty(), block + " bottom extract");
+        helper.assertTrue(machine.comparator() > 0, block + " comparator");
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.AIR);
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)

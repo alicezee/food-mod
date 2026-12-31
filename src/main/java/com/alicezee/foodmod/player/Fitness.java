@@ -58,7 +58,8 @@ public final class Fitness {
         if (sum <= -7000) return BodyTier.VERY_UNDERWEIGHT;
         if (sum <= -3500) return BodyTier.UNDERWEIGHT;
         if (sum <= -1000) return BodyTier.SLIM;
-        if (history.size() >= 7 && balanced >= 5) return BodyTier.VERY_FIT;
+        int needed = history.isEmpty() ? 1 : (int) Math.ceil(history.size() * 0.70);
+        if (!history.isEmpty() && balanced >= needed) return BodyTier.VERY_FIT;
         if (sum == 0) return BodyTier.VERY_FIT;
         return sum > 0 ? BodyTier.CHUBBY : BodyTier.SLIM;
     }

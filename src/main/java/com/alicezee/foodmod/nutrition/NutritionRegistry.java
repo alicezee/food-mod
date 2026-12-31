@@ -52,7 +52,8 @@ public final class NutritionRegistry {
         put(ModItems.BLACK_PEPPER.get(), Nutrition.food(5.8f, 1.5f, 0.2f, 0.1f, 0, 0.6f).edible(false));
         put(ModItems.CINNAMON.get(), Nutrition.food(6.4f, 2.1f, 0.1f, 0, 0.1f, 1.4f).edible(false));
         put(ModItems.CINNAMON_BARK.get(), Nutrition.food(6.4f, 2.1f, 0.1f, 0, 0.1f, 1.4f).edible(false));
-        put(ModItems.JALAPENO.get(), Nutrition.food(4.1f, 0.9f, 0.1f, 0.1f, 0.6f, 0.4f).heat(2));
+        // Raw jalapeno is heat 1, the same +1 as one pepper. Heat 2+ is a spicy meal.
+        put(ModItems.JALAPENO.get(), Nutrition.food(4.1f, 0.9f, 0.1f, 0.1f, 0.6f, 0.4f).heat(1));
         put(ModItems.LEMON.get(), Nutrition.food(16.8f, 5.4f, 0.6f, 0.2f, 1.4f, 1.6f).edible(false));
         put(ModItems.ORANGE.get(), Nutrition.food(61.6f, 15.4f, 1.2f, 0.2f, 12.2f, 3.1f));
         put(ModItems.TOMATO.get(), Nutrition.food(22.1f, 4.8f, 1.1f, 0.2f, 3.2f, 1.5f));
@@ -63,16 +64,27 @@ public final class NutritionRegistry {
         put(ModItems.STRAWBERRY.get(), Nutrition.food(3.8f, 0.9f, 0.1f, 0, 0.6f, 0.2f));
         put(ModItems.MINT.get(), Nutrition.food(5, 1, 0.4f, 0.1f, 0, 0.8f));
         put(ModItems.BASIL.get(), Nutrition.food(1.2f, 0.1f, 0.2f, 0, 0, 0.1f));
-        put(ModItems.VANILLA_POD.get(), Nutrition.food(14.4f, 0.63f, 0.003f, 0.003f, 0.63f, 0).edible(false));
+        // USDA Branded 2031308 "VANILLA BEANS": 2 pods about 3 g, so 1 pod = 1.5 g.
+        // Per 100 g: 333 kcal, 33.33 carb, 0 protein, 0 fat, 33.33 sugar, 33.3 fiber.
+        put(ModItems.VANILLA_POD.get(), scale(333f, 33.33f, 0f, 0f, 33.33f, 33.3f, 1.5f).edible(false));
         put(ModItems.OATS.get(), Nutrition.food(606.8f, 103.4f, 26.3f, 10.8f, 0, 16.5f));
         put(ModItems.RICE_PANICLE.get(), Nutrition.food(675.2f, 147.9f, 13.2f, 1.2f, 0.2f, 2.4f).edible(false));
         put(ModItems.RICE.get(), Nutrition.food(675.2f, 147.9f, 13.2f, 1.2f, 0.2f, 2.4f).edible(false));
-        put(ModItems.COFFEE_BEANS.get(), coffee(5.0f));
-        put(ModItems.ROASTED_COFFEE_BEANS.get(), coffee(5.0f));
-        put(ModItems.GROUND_COFFEE.get(), coffee(5.0f));
-        put(ModItems.TEA_LEAVES.get(), tea(2.0f));
-        put(ModItems.DRIED_TEA.get(), tea(2.0f));
-        put(ModItems.MATCHA_POWDER.get(), Nutrition.food(5, 1, 1, 0, 0, 0).drink(0, 70).edible(false));
+        // No USDA entry for green or roasted whole coffee beans with usable macros.
+        // Whole-bean labels such as FDC 2560101 report 0. Estimate both from ground coffee FDC 2088673.
+        // Item weight uses that whole-bean household portion: 2 tbsp = 28.3 g (FDC 2560101).
+        put(ModItems.COFFEE_BEANS.get(), groundCoffee(28.3f));
+        put(ModItems.ROASTED_COFFEE_BEANS.get(), groundCoffee(28.3f));
+        // USDA Branded 2088673 "PURE BRAZILIAN GROUND COFFEE", serving 5 g.
+        // Per 100 g: 500 kcal, 60 carb, 20 protein, 20 fat, 10 sugar, 40 fiber. Caffeine not listed.
+        put(ModItems.GROUND_COFFEE.get(), groundCoffee(5.0f));
+        // USDA Branded 2641433 "LOOSE LEAF PREMIUM BLACK TEA", 1 tsp = 2 g. Label macros are 0; fiber and sugar not listed.
+        put(ModItems.TEA_LEAVES.get(), Nutrition.food(0, 0, 0, 0, 0, 0).edible(false));
+        // No separate USDA dried-tea entry. Estimated from the same dry leaf, FDC 2641433, 2 g.
+        put(ModItems.DRIED_TEA.get(), Nutrition.food(0, 0, 0, 0, 0, 0).edible(false));
+        // Matcha plain: USDA Branded 2329810, 1 tsp = 2 g. Per 100 g: 250 kcal, 50 carb, 50 protein, 0 fat, 0 sugar, 0 fiber.
+        // USDA lists no matcha caffeine. Locked prepared-matcha caffeine stays 70 mg.
+        put(ModItems.MATCHA_POWDER.get(), scale(250f, 50f, 50f, 0f, 0f, 0f, 2.0f).drink(0, 70).edible(false));
         put(ModItems.DRIED_GARLIC.get(), Nutrition.food(10.3f, 2.3f, 0.5f, 0, 0.1f, 0.3f).edible(false));
         put(ModItems.GARLIC_POWDER.get(), Nutrition.food(10.3f, 2.3f, 0.5f, 0, 0.1f, 0.3f).edible(false));
         put(ModItems.CHILI_FLAKES.get(), Nutrition.food(7.6f, 1.3f, 0.4f, 0.4f, 0.2f, 0.9f).heat(1).edible(false));
@@ -84,14 +96,13 @@ public final class NutritionRegistry {
         put(ModItems.PEPPERCORN.get(), Nutrition.food(5.8f, 1.5f, 0.2f, 0.1f, 0, 0.6f).edible(false));
     }
 
-    private static Nutrition coffee(float grams) {
-        float s = grams / 100f;
-        return Nutrition.food(353.7f * s, 75.4f * s, 12.2f * s, 0.5f * s, 0, 0).drink(0, 0).edible(false);
+    private static Nutrition groundCoffee(float grams) {
+        return scale(500f, 60f, 20f, 20f, 10f, 40f, grams).edible(false);
     }
 
-    private static Nutrition tea(float grams) {
+    private static Nutrition scale(float kcal, float carbs, float protein, float fat, float sugar, float fiber, float grams) {
         float s = grams / 100f;
-        return Nutrition.food(315f * s, 58.66f * s, 20.21f * s, 0, 0, 8.5f * s).edible(false);
+        return Nutrition.food(kcal * s, carbs * s, protein * s, fat * s, sugar * s, fiber * s);
     }
 
     private static Nutrition drink(float kcal, float carbs, float protein, float fat, float sugar, float fiber, float hydration, float caffeine) {
