@@ -38,6 +38,10 @@ public class ModLang extends LanguageProvider {
     }
 
     private void addItemName(DeferredHolder<Item, ? extends Item> item) {
+        if (item.getId().getPath().equals("allergy_relief")) {
+            add(item.get(), "Potion of Allergy Relief");
+            return;
+        }
         if (item.get() instanceof BlockItem) {
             return;
         }

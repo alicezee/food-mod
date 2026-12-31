@@ -51,6 +51,7 @@ public class FoodMod {
         container.registerConfig(ModConfig.Type.COMMON, FoodModConfig.SPEC);
 
         NeoForge.EVENT_BUS.register(NutritionEvents.class);
+        NeoForge.EVENT_BUS.register(com.alicezee.foodmod.player.WorldLootEvents.class);
         NeoForge.EVENT_BUS.register(FoodModCommands.class);
     }
 

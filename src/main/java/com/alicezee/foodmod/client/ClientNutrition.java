@@ -36,4 +36,8 @@ public final class ClientNutrition {
     public static Fitness.BodyTier body(UUID playerId) {
         return BODIES.getOrDefault(playerId, Fitness.BodyTier.VERY_FIT);
     }
+
+    public static void clearBodies() {
+        BODIES.clear();
+    }
 }

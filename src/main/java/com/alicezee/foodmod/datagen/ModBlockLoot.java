@@ -61,7 +61,9 @@ public class ModBlockLoot extends BlockLootSubProvider {
         dropSelf(ModBlocks.ICE_BOX.get());
         dropSelf(ModBlocks.LEMON_LOG.get());
         dropSelf(ModBlocks.ORANGE_LOG.get());
-        dropSelf(ModBlocks.CINNAMON_LOG.get());
+        add(ModBlocks.CINNAMON_LOG.get(), LootTable.lootTable()
+                .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModBlocks.CINNAMON_LOG.get())))
+                .withPool(LootPool.lootPool().add(LootItem.lootTableItem(ModItems.CINNAMON_BARK.get()))));
         dropSelf(ModBlocks.LEMON_SAPLING.get());
         dropSelf(ModBlocks.ORANGE_SAPLING.get());
         dropSelf(ModBlocks.CINNAMON_SAPLING.get());
@@ -75,7 +77,7 @@ public class ModBlockLoot extends BlockLootSubProvider {
                 .withPool(LootPool.lootPool().add(LootItem.lootTableItem(seed)))
                 .withPool(LootPool.lootPool()
                         .when(LootItemBlockStatePropertyCondition.hasBlockStateProperties(block)
-                                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, 7)))
+                                .setProperties(StatePropertiesPredicate.Builder.properties().hasProperty(CropBlock.AGE, block instanceof CropBlock crop ? crop.getMaxAge() : 7)))
                         .add(LootItem.lootTableItem(fruit).apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 3))))));
     }
 

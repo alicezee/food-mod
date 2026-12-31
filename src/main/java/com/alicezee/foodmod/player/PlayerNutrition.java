@@ -44,6 +44,7 @@ public class PlayerNutrition {
     public float prevSugar = DailyValues.SUGAR;
     public float prevFiber = DailyValues.FIBER;
     public long lastSeenDay = -1;
+    public long lastRolloverDay = -1;
     public int caffeineHurtTimer;
     public Fitness.BodyTier bodyTier = Fitness.BodyTier.VERY_FIT;
     public boolean dirty;
@@ -90,6 +91,7 @@ public class PlayerNutrition {
         tag.putFloat("prevSugar", prevSugar);
         tag.putFloat("prevFiber", prevFiber);
         tag.putLong("lastSeenDay", lastSeenDay);
+        tag.putLong("lastRolloverDay", lastRolloverDay);
         tag.putInt("caffeineHurtTimer", caffeineHurtTimer);
         tag.putString("bodyTier", bodyTier.id);
         return tag;
@@ -130,6 +132,7 @@ public class PlayerNutrition {
         data.prevSugar = tag.contains("prevSugar") ? tag.getFloat("prevSugar") : DailyValues.SUGAR;
         data.prevFiber = tag.contains("prevFiber") ? tag.getFloat("prevFiber") : DailyValues.FIBER;
         data.lastSeenDay = tag.contains("lastSeenDay") ? tag.getLong("lastSeenDay") : -1L;
+        data.lastRolloverDay = tag.contains("lastRolloverDay") ? tag.getLong("lastRolloverDay") : -1L;
         data.caffeineHurtTimer = tag.getInt("caffeineHurtTimer");
         data.bodyTier = tierById(tag.getString("bodyTier"));
         return data;
@@ -231,8 +234,10 @@ public class PlayerNutrition {
         daysSinceSpicyMeal++;
         if (daysSinceSpicyMeal > 0 && daysSinceSpicyMeal % 5 == 0) {
             spiceTolerance = Math.max(1, spiceTolerance - 1);
+            spicyMealsCount = Math.max(0, (spiceTolerance - 1) * 5);
         }
         bodyTier = Fitness.tier(history);
+        lastRolloverDay = lastSeenDay;
         markDirty();
     }
 
@@ -289,6 +294,17 @@ public class PlayerNutrition {
             }
         }
         return false;
+    }
+
+    public void recordSpicyMeal() {
+        spicyMealsCount++;
+        daysSinceSpicyMeal = 0;
+        spiceTolerance = Math.min(5, 1 + spicyMealsCount / 5);
+        markDirty();
+    }
+
+    public boolean catchesFire(int heat) {
+        return heat >= spiceTolerance + 2;
     }
 
     public void resetAll() {

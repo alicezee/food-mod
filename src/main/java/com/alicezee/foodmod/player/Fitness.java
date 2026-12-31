@@ -69,10 +69,4 @@ public final class Fitness {
         }
         return (float) (mg * Math.pow(0.5, ticks / (double) DailyValues.CAFFEINE_HALF_LIFE_TICKS));
     }
-
-    public static int spiceTolerance(int spicyMeals, int daysSinceSpicyMeal, int currentTolerance) {
-        int fromMeals = Math.min(5, 1 + spicyMeals / 5);
-        int faded = Math.max(1, currentTolerance - daysSinceSpicyMeal / 5);
-        return Math.max(1, Math.min(fromMeals, faded == currentTolerance ? fromMeals : faded));
-    }
 }

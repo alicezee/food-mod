@@ -4,22 +4,22 @@
       "model": "foodmod:block/basil_crop_stage0"
     },
     "age=1": {
-      "model": "foodmod:block/basil_crop_stage0"
+      "model": "foodmod:block/basil_crop_stage1"
     },
     "age=2": {
-      "model": "foodmod:block/basil_crop_stage0"
+      "model": "foodmod:block/basil_crop_stage2"
     },
     "age=3": {
-      "model": "foodmod:block/basil_crop_stage1"
+      "model": "foodmod:block/basil_crop_stage3"
     },
     "age=4": {
-      "model": "foodmod:block/basil_crop_stage1"
+      "model": "foodmod:block/basil_crop_stage3"
     },
     "age=5": {
-      "model": "foodmod:block/basil_crop_stage2"
+      "model": "foodmod:block/basil_crop_stage3"
     },
     "age=6": {
-      "model": "foodmod:block/basil_crop_stage2"
+      "model": "foodmod:block/basil_crop_stage3"
     },
     "age=7": {
       "model": "foodmod:block/basil_crop_stage3"

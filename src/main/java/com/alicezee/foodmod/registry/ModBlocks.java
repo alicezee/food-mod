@@ -37,7 +37,7 @@ public final class ModBlocks {
     public static final DeferredBlock<FoodCropBlock> SOYBEAN_CROP = BLOCKS.register("soybean_crop", () -> new FoodCropBlock(ModItems.SOYBEAN_SEEDS));
     public static final DeferredBlock<FoodCropBlock> OAT_CROP = BLOCKS.register("oat_crop", () -> new FoodCropBlock(ModItems.OAT_SEEDS));
     public static final DeferredBlock<FoodCropBlock> RICE_CROP = BLOCKS.register("rice_crop", () -> new FoodCropBlock(ModItems.RICE_SEEDS, true));
-    public static final DeferredBlock<FoodCropBlock> BASIL_CROP = BLOCKS.register("basil_crop", () -> new FoodCropBlock(ModItems.BASIL_SEEDS));
+    public static final DeferredBlock<FoodCropBlock> BASIL_CROP = BLOCKS.register("basil_crop", () -> new FoodCropBlock(ModItems.BASIL_SEEDS, false, 3));
 
     public static final DeferredBlock<HarvestBushBlock> WILD_PEPPER_BUSH = BLOCKS.register("wild_pepper_bush",
             () -> new HarvestBushBlock(() -> new ItemStack(ModItems.JALAPENO.get()), false));

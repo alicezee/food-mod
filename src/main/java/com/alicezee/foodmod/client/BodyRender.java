@@ -30,6 +30,10 @@ public final class BodyRender {
         pose.scale(current, 1.0f, current);
     }
 
+    public static void forget(UUID playerId) {
+        CURRENT.remove(playerId);
+    }
+
     public static void reset(RenderPlayerEvent.Post event) {
         if (!FoodModConfig.BODY_LOOKS_ENABLED.get()) {
             return;

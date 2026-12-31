@@ -69,5 +69,13 @@ public class FoodModClient {
         public static void bodyPost(RenderPlayerEvent.Post event) {
             BodyRender.reset(event);
         }
+
+        @SubscribeEvent
+        public static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+            if (event.getPlayer() != null) {
+                BodyRender.forget(event.getPlayer().getUUID());
+            }
+            ClientNutrition.clearBodies();
+        }
     }
 }

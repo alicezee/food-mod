@@ -16,7 +16,15 @@ public class MachineMenu extends AbstractContainerMenu {
     private final ContainerData data;
 
     public MachineMenu(int id, Inventory inventory, FriendlyByteBuf buf) {
-        this(id, inventory, (MachineBlockEntity) inventory.player.level().getBlockEntity(buf.readBlockPos()), new SimpleContainerData(4));
+        this(id, inventory, requireMachine(inventory, buf), new SimpleContainerData(4));
+    }
+
+    private static MachineBlockEntity requireMachine(Inventory inventory, FriendlyByteBuf buf) {
+        var be = inventory.player.level().getBlockEntity(buf.readBlockPos());
+        if (!(be instanceof MachineBlockEntity machine)) {
+            throw new IllegalStateException("Missing food machine");
+        }
+        return machine;
     }
 
     public MachineMenu(int id, Inventory inventory, MachineBlockEntity machine, ContainerData data) {
@@ -26,10 +34,22 @@ public class MachineMenu extends AbstractContainerMenu {
         MachineKind kind = machine.kind();
         int slot = 0;
         for (int i = 0; i < kind.inputs; i++) {
-            addSlot(new SlotItemHandler(machine.items(), slot++, 44 + i * 18, 35));
+            final int inputSlot = slot;
+            addSlot(new SlotItemHandler(machine.items(), slot++, 44 + i * 18, 35) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return machine.canPlace(inputSlot, stack);
+                }
+            });
         }
         if (kind.fueled) {
-            addSlot(new SlotItemHandler(machine.items(), slot++, 44, 53));
+            final int fuelSlot = slot;
+            addSlot(new SlotItemHandler(machine.items(), slot++, 44, 53) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return machine.canPlace(fuelSlot, stack);
+                }
+            });
         }
         for (int i = 0; i < kind.outputs; i++) {
             final int outputSlot = slot;

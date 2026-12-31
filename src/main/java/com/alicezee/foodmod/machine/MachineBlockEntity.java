@@ -68,6 +68,10 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
             @Override
             protected void onContentsChanged(int slot) {
                 setChanged();
+                if (level != null && !level.isClientSide) {
+                    level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+                    level.playSound(null, worldPosition, ModSounds.MACHINE_INSERT.get(), SoundSource.BLOCKS, 0.35f, 1.0f);
+                }
             }
         };
         this.maxProgress = kind.defaultTime;
@@ -122,6 +126,7 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
         be.maxProgress = match.time();
         be.progress++;
         be.setWorking(true);
+        be.setChanged();
         if (be.kind.fueled) {
             be.fuel--;
         }
@@ -132,9 +137,6 @@ public class MachineBlockEntity extends BlockEntity implements MenuProvider {
             be.finish(match);
             be.progress = 0;
             level.playSound(null, pos, ModSounds.MACHINE_FINISH.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
-        }
-        if (be.progress % 10 == 0) {
-            be.setChanged();
         }
     }
 

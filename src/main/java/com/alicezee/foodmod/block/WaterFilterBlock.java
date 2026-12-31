@@ -87,7 +87,9 @@ public class WaterFilterBlock extends Block {
         }
         if (stack.is(ModItems.DIRTY_WATER_BOTTLE.get()) && uses > 0) {
             if (!level.isClientSide) {
-                stack.shrink(1);
+                if (!player.getAbilities().instabuild) {
+                    stack.shrink(1);
+                }
                 ItemStack clean = new ItemStack(ModItems.CLEAN_WATER_BOTTLE.get());
                 if (!player.addItem(clean)) {
                     player.drop(clean, false);

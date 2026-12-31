@@ -87,6 +87,8 @@ public final class ModItems {
     public static final DeferredItem<Item> CLEAN_WATER_BUCKET = ITEMS.register("clean_water_bucket",
             () -> new BucketItem(Fluids.WATER, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
 
+    public static final DeferredItem<Item> ALLERGY_RELIEF_BASE = ITEMS.register("allergy_relief_base",
+            () -> new Item(new Item.Properties().stacksTo(16)));
     public static final DeferredItem<Item> ALLERGY_RELIEF = ITEMS.register("allergy_relief",
             () -> new com.alicezee.foodmod.item.UsablePotionItem(new Item.Properties().stacksTo(16)
                     .food(new FoodProperties.Builder().alwaysEdible().nutrition(0).saturationModifier(0).build())));

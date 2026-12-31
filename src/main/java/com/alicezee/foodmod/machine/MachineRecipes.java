@@ -35,7 +35,7 @@ public final class MachineRecipes {
         ItemStack in = items.getStackInSlot(0);
         if (in.is(Items.WHEAT)) return consumeOne(in, new ItemStack(ModItems.FLOUR.get()), 200);
         if (in.is(ModItems.RICE_PANICLE.get())) return consumeOne(in, new ItemStack(ModItems.RICE.get(), 3), 200);
-        if (in.is(ItemTags.VILLAGER_PLANTABLE_SEEDS) || Ingredient.of(ItemTags.VILLAGER_PLANTABLE_SEEDS).test(in) || in.is(ModItems.OAT_SEEDS.get()) || in.is(Items.WHEAT_SEEDS) || in.is(Items.BEETROOT_SEEDS) || in.is(Items.MELON_SEEDS) || in.is(Items.PUMPKIN_SEEDS)) {
+        if (in.is(ItemTags.VILLAGER_PLANTABLE_SEEDS) || in.is(ModItems.OAT_SEEDS.get()) || in.is(Items.WHEAT_SEEDS) || in.is(Items.BEETROOT_SEEDS) || in.is(Items.MELON_SEEDS) || in.is(Items.PUMPKIN_SEEDS)) {
             return consumeOne(in, new ItemStack(ModItems.OIL.get()), 200);
         }
         if (in.is(ModItems.CINNAMON_BARK.get())) return consumeOne(in, new ItemStack(ModItems.CINNAMON.get()), 200);

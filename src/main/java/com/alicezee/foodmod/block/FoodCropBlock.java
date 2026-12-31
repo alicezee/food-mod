@@ -33,12 +33,17 @@ public class FoodCropBlock extends CropBlock {
 
     private final Supplier<? extends ItemLike> seed;
     private final boolean wetFarmland;
+    private final int maxAge;
 
     public FoodCropBlock(Supplier<? extends ItemLike> seed) {
-        this(seed, false);
+        this(seed, false, 7);
     }
 
     public FoodCropBlock(Supplier<? extends ItemLike> seed, boolean wetFarmland) {
+        this(seed, wetFarmland, 7);
+    }
+
+    public FoodCropBlock(Supplier<? extends ItemLike> seed, boolean wetFarmland, int maxAge) {
         super(Properties.of()
                 .mapColor(MapColor.PLANT)
                 .noCollission()
@@ -48,6 +53,12 @@ public class FoodCropBlock extends CropBlock {
                 .pushReaction(PushReaction.DESTROY));
         this.seed = seed;
         this.wetFarmland = wetFarmland;
+        this.maxAge = maxAge;
+    }
+
+    @Override
+    public int getMaxAge() {
+        return maxAge;
     }
 
     @Override

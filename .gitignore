@@ -27,6 +27,8 @@ bin/
 .DS_Store
 
 run/
+run-server/
+run-gametest/
 !**/src/**/run/
 **/src/generated/**/.cache/
 repo/

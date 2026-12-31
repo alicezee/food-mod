@@ -36,7 +36,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.items.wrapper.SidedInvWrapper;
+import net.neoforged.neoforge.event.entity.player.PlayerWakeUpEvent;
 
 public final class NutritionEvents {
     private static long lastDayTime = -1;
@@ -79,7 +79,11 @@ public final class NutritionEvents {
             int count = data.rollStartingAllergies(player.getRandom());
             player.sendSystemMessage(Component.translatable("message.foodmod.allergies", count));
         }
-        data.lastSeenDay = currentDay(player.server.getLevel(Level.OVERWORLD) != null ? player.server.getLevel(Level.OVERWORLD) : player.serverLevel());
+        long day = currentDay(player.server.getLevel(Level.OVERWORLD) != null ? player.server.getLevel(Level.OVERWORLD) : player.serverLevel());
+        data.lastSeenDay = day;
+        if (data.lastRolloverDay < 0) {
+            data.lastRolloverDay = day;
+        }
         ModNetworking.sync(player);
         ModNetworking.syncBody(player);
     }
@@ -122,12 +126,43 @@ public final class NutritionEvents {
         long day = currentDay(overworld);
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             PlayerNutrition data = data(player);
-            if (DayClock.shouldRollover(data.lastSeenDay, day)) {
+            if (data.lastRolloverDay < day && data.lastSeenDay >= 0) {
                 data.rolloverDay();
+                data.lastRolloverDay = day;
                 ModNetworking.syncBody(player);
             }
             data.lastSeenDay = day;
             data.markDirty();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onWake(PlayerWakeUpEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.wakeImmediately()) {
+            return;
+        }
+        ServerLevel overworld = player.server.getLevel(Level.OVERWORLD);
+        if (overworld == null || !overworld.getGameRules().getBoolean(FoodMod.DAY_ROLLOVER)) {
+            return;
+        }
+        PlayerNutrition data = data(player);
+        long day = currentDay(overworld);
+        if (data.lastRolloverDay < day) {
+            data.rolloverDay();
+            data.lastRolloverDay = day;
+            data.lastSeenDay = day;
+            ModNetworking.sync(player);
+            ModNetworking.syncBody(player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(id("body"));
+            player.getAttribute(Attributes.ATTACK_DAMAGE).removeModifier(id("body_damage"));
+            player.getAttribute(Attributes.ATTACK_SPEED).removeModifier(id("sugar"));
+            player.getAttribute(Attributes.MOVEMENT_SPEED).removeModifier(id("caffeine"));
         }
     }
 
@@ -177,6 +212,13 @@ public final class NutritionEvents {
     }
 
     @SubscribeEvent
+    public static void onEatStart(LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            player.getPersistentData().putFloat("foodmodSatBefore", player.getFoodData().getSaturationLevel());
+        }
+    }
+
+    @SubscribeEvent
     public static void onEat(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
@@ -194,6 +236,11 @@ public final class NutritionEvents {
         if (nutrition != Nutrition.EMPTY || dirtyDrink || stack.getFoodProperties(player) != null) {
             data.addIntake(nutrition.kcal(), nutrition.carbs(), nutrition.protein(), nutrition.fat(), nutrition.sugar(), nutrition.fiber(), nutrition.hydrationMl(), nutrition.caffeineMg());
         }
+        if (data.prevFat < DailyValues.FAT * 0.50f && stack.getFoodProperties(player) != null) {
+            float before = player.getPersistentData().getFloat("foodmodSatBefore");
+            float gained = Math.max(0, player.getFoodData().getSaturationLevel() - before);
+            player.getFoodData().setSaturation(Math.max(0, before + gained * 0.75f));
+        }
         if (dirtyDrink && FoodModConfig.DIRTY_WATER_ENABLED.get() && player.getRandom().nextFloat() < 0.30f) {
             player.addEffect(new MobEffectInstance(MobEffects.HUNGER, 600, 0));
             player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 600, 0));
@@ -202,10 +249,6 @@ public final class NutritionEvents {
             if (data.reactsTo(nutrition.allergens())) {
                 player.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 200, 0));
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 0));
-            }
-            if (data.prevFat < DailyValues.FAT * 0.50f && stack.getFoodProperties(player) != null) {
-                float sat = player.getFoodData().getSaturationLevel();
-                player.getFoodData().setSaturation(Math.max(0, sat * 0.75f));
             }
             if (stack.is(Items.PUFFERFISH) && player.getRandom().nextFloat() < 0.10f) {
                 data.gainRandomAllergy(player.getRandom());
@@ -221,12 +264,9 @@ public final class NutritionEvents {
             }
         }
         if (nutrition.heat() >= 2) {
-            data.spicyMealsCount++;
-            data.daysSinceSpicyMeal = 0;
-            data.spiceTolerance = Math.min(5, 1 + data.spicyMealsCount / 5);
-            data.markDirty();
+            data.recordSpicyMeal();
         }
-        if (FoodModConfig.SPICE_FIRE_ENABLED.get() && nutrition.heat() >= data.spiceTolerance + 2) {
+        if (FoodModConfig.SPICE_FIRE_ENABLED.get() && data.catchesFire(nutrition.heat())) {
             player.setRemainingFireTicks(80);
         }
         ModNetworking.sync(player);
@@ -280,8 +320,19 @@ public final class NutritionEvents {
             }
             event.setCanceled(true);
         }
-        if (event.getItemStack().is(ModItems.DIRTY_WATER_BOTTLE.get()) && level.getBlockState(pos).is(Blocks.CAULDRON) && !level.isClientSide) {
-            CauldronPurity.setDirty(level, pos, true);
+        if (!level.isClientSide && level.getBlockState(pos).is(Blocks.CAULDRON)
+                && (event.getItemStack().is(ModItems.DIRTY_WATER_BOTTLE.get()) || event.getItemStack().is(ModItems.CLEAN_WATER_BOTTLE.get()) || event.getItemStack().is(Items.POTION))) {
+            boolean dirty = event.getItemStack().is(ModItems.DIRTY_WATER_BOTTLE.get());
+            level.setBlock(pos, Blocks.WATER_CAULDRON.defaultBlockState().setValue(net.minecraft.world.level.block.LayeredCauldronBlock.LEVEL, 1), 3);
+            CauldronPurity.setDirty(level, pos, dirty && FoodModConfig.DIRTY_WATER_ENABLED.get());
+            if (!player.getAbilities().instabuild) {
+                event.getItemStack().shrink(1);
+                ItemStack bottle = new ItemStack(Items.GLASS_BOTTLE);
+                if (!player.getInventory().add(bottle)) {
+                    player.drop(bottle, false);
+                }
+            }
+            event.setCanceled(true);
         }
     }
 
@@ -424,24 +475,4 @@ public final class NutritionEvents {
         }
     }
 
-    private record MachineInv(MachineBlockEntity be) implements net.minecraft.world.WorldlyContainer {
-        @Override public int[] getSlotsForFace(net.minecraft.core.Direction side) { return be.slotsFor(side); }
-        @Override public boolean canPlaceItemThroughFace(int index, ItemStack stack, net.minecraft.core.Direction direction) { return be.canPlace(index, stack); }
-        @Override public boolean canTakeItemThroughFace(int index, ItemStack stack, net.minecraft.core.Direction direction) { return index >= be.kind().firstOutput(); }
-        @Override public int getContainerSize() { return be.items().getSlots(); }
-        @Override public boolean isEmpty() { return false; }
-        @Override public ItemStack getItem(int slot) { return be.items().getStackInSlot(slot); }
-        @Override public ItemStack removeItem(int slot, int amount) { return be.items().extractItem(slot, amount, false); }
-        @Override public ItemStack removeItemNoUpdate(int slot) { ItemStack s = be.items().getStackInSlot(slot); be.items().setStackInSlot(slot, ItemStack.EMPTY); return s; }
-        @Override public void setItem(int slot, ItemStack stack) { be.items().setStackInSlot(slot, stack); }
-        @Override public void setChanged() { be.setChanged(); }
-        @Override public boolean stillValid(Player player) { return true; }
-        @Override public void clearContent() {}
-    }
-
-    public static class MachineItemHandler extends net.neoforged.neoforge.items.wrapper.InvWrapper {
-        public MachineItemHandler(MachineBlockEntity be, net.minecraft.core.Direction side) {
-            super(new MachineInv(be));
-        }
-    }
 }
