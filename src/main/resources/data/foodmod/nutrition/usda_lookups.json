@@ -4,27 +4,39 @@
   "items": [
     {
       "item": "ground_coffee",
-      "fdcId": 2088673,
-      "description": "PURE BRAZILIAN GROUND COFFEE",
-      "dataType": "Branded",
-      "portion": "5 g serving",
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
+      "dataset": "EuroFIR",
+      "portion": "5 g item",
       "grams": 5.0,
-      "per100g": {"kcal": 500, "carbs": 60, "protein": 20, "fat": 20, "sugar": 10, "fiber": 40},
-      "caffeine": "not listed"
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3},
+      "carbsNote": "Carbs use available carbohydrate, not total carbohydrate.",
+      "whyNotUsda": "USDA has no plain roasted coffee entry. Branded ground coffee FDC 2088673 lists 500 kcal and 10 g sugar per 100 g, which is not a realistic plain-coffee composition."
     },
     {
       "item": "coffee_beans",
-      "fdcId": null,
-      "note": "No USDA entry for green coffee beans. Estimated from ground coffee FDC 2088673.",
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
       "portionSourceFdcId": 2560101,
       "portion": "2 tbsp whole bean, 28.3 g, the household portion on FDC 2560101",
-      "grams": 28.3
+      "grams": 28.3,
+      "whyNotUsda": "USDA has no green coffee bean entry and no plain roasted coffee entry. Raw beans use the same roasted-bean composition because no separate raw-bean source was specified.",
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3}
     },
     {
       "item": "roasted_coffee_beans",
-      "fdcId": null,
-      "note": "Whole-bean USDA labels such as FDC 2560101 and 2423512 report 0 macros. Estimated from ground coffee FDC 2088673 at the 28.3 g whole-bean portion.",
-      "grams": 28.3
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
+      "portion": "28.3 g whole-bean portion",
+      "grams": 28.3,
+      "whyNotUsda": "USDA whole-bean labels such as FDC 2560101 and 2423512 report 0 macros, and USDA has no plain roasted coffee composition entry.",
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3}
     },
     {
       "item": "tea_leaves",

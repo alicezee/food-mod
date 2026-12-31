@@ -70,14 +70,14 @@ public final class NutritionRegistry {
         put(ModItems.OATS.get(), Nutrition.food(606.8f, 103.4f, 26.3f, 10.8f, 0, 16.5f));
         put(ModItems.RICE_PANICLE.get(), Nutrition.food(675.2f, 147.9f, 13.2f, 1.2f, 0.2f, 2.4f).edible(false));
         put(ModItems.RICE.get(), Nutrition.food(675.2f, 147.9f, 13.2f, 1.2f, 0.2f, 2.4f).edible(false));
-        // No USDA entry for green or roasted whole coffee beans with usable macros.
-        // Whole-bean labels such as FDC 2560101 report 0. Estimate both from ground coffee FDC 2088673.
-        // Item weight uses that whole-bean household portion: 2 tbsp = 28.3 g (FDC 2560101).
-        put(ModItems.COFFEE_BEANS.get(), groundCoffee(28.3f));
-        put(ModItems.ROASTED_COFFEE_BEANS.get(), groundCoffee(28.3f));
-        // USDA Branded 2088673 "PURE BRAZILIAN GROUND COFFEE", serving 5 g.
-        // Per 100 g: 500 kcal, 60 carb, 20 protein, 20 fat, 10 sugar, 40 fiber. Caffeine not listed.
-        put(ModItems.GROUND_COFFEE.get(), groundCoffee(5.0f));
+        // USDA has no plain roasted coffee entry. Branded ground coffee FDC 2088673
+        // (500 kcal and 10 g sugar per 100 g) is not a usable coffee composition.
+        // Use Nutridatabaze.cz food 689, "Coffee, beans, roasted" (EuroFIR), per 100 g:
+        // 330 kcal, 15.0 protein, 13.8 fat, 9.7 available carbohydrate, 53.3 fiber, 0 sugar.
+        // Raw and roasted beans keep the 28.3 g whole-bean portion. Ground coffee stays 5 g.
+        put(ModItems.COFFEE_BEANS.get(), roastedCoffee(28.3f));
+        put(ModItems.ROASTED_COFFEE_BEANS.get(), roastedCoffee(28.3f));
+        put(ModItems.GROUND_COFFEE.get(), roastedCoffee(5.0f));
         // USDA Branded 2641433 "LOOSE LEAF PREMIUM BLACK TEA", 1 tsp = 2 g. Label macros are 0; fiber and sugar not listed.
         put(ModItems.TEA_LEAVES.get(), Nutrition.food(0, 0, 0, 0, 0, 0).edible(false));
         // No separate USDA dried-tea entry. Estimated from the same dry leaf, FDC 2641433, 2 g.
@@ -96,8 +96,8 @@ public final class NutritionRegistry {
         put(ModItems.PEPPERCORN.get(), Nutrition.food(5.8f, 1.5f, 0.2f, 0.1f, 0, 0.6f).edible(false));
     }
 
-    private static Nutrition groundCoffee(float grams) {
-        return scale(500f, 60f, 20f, 20f, 10f, 40f, grams).edible(false);
+    private static Nutrition roastedCoffee(float grams) {
+        return scale(330f, 9.7f, 15.0f, 13.8f, 0f, 53.3f, grams).edible(false);
     }
 
     private static Nutrition scale(float kcal, float carbs, float protein, float fat, float sugar, float fiber, float grams) {
