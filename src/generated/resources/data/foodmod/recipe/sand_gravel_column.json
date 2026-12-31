@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "minecraft:charcoal"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "minecraft:sand"
+    }
+  },
+  "pattern": [
+    "G G",
+    "SGS",
+    " C "
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:sand_gravel_column"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "values": [
+    "foodmod:millstone",
+    "foodmod:roaster",
+    "foodmod:carbonator",
+    "foodmod:water_filter",
+    "foodmod:salt_evaporator",
+    "foodmod:sand_gravel_column",
+    "foodmod:purifier_tank"
+  ]
+}

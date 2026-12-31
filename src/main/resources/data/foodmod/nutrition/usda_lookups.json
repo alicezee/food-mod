@@ -1,0 +1,99 @@
+{
+  "lookedUp": "2026-12-31",
+  "source": "USDA FoodData Central API",
+  "items": [
+    {
+      "item": "ground_coffee",
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
+      "dataset": "EuroFIR",
+      "portion": "5 g item",
+      "grams": 5.0,
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3},
+      "carbsNote": "Carbs use available carbohydrate, not total carbohydrate.",
+      "whyNotUsda": "USDA has no plain roasted coffee entry. Branded ground coffee FDC 2088673 lists 500 kcal and 10 g sugar per 100 g, which is not a realistic plain-coffee composition."
+    },
+    {
+      "item": "coffee_beans",
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
+      "portionSourceFdcId": 2560101,
+      "portion": "2 tbsp whole bean, 28.3 g, the household portion on FDC 2560101",
+      "grams": 28.3,
+      "whyNotUsda": "USDA has no green coffee bean entry and no plain roasted coffee entry. Raw beans use the same roasted-bean composition because no separate raw-bean source was specified.",
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3}
+    },
+    {
+      "item": "roasted_coffee_beans",
+      "source": "Nutridatabaze.cz",
+      "foodId": 689,
+      "description": "Coffee, beans, roasted",
+      "url": "https://www.nutridatabaze.cz/en/food/?id=689",
+      "portion": "28.3 g whole-bean portion",
+      "grams": 28.3,
+      "whyNotUsda": "USDA whole-bean labels such as FDC 2560101 and 2423512 report 0 macros, and USDA has no plain roasted coffee composition entry.",
+      "per100g": {"kcal": 330, "carbs": 9.7, "protein": 15.0, "fat": 13.8, "sugar": 0, "fiber": 53.3}
+    },
+    {
+      "item": "tea_leaves",
+      "fdcId": 2641433,
+      "description": "LOOSE LEAF PREMIUM BLACK TEA",
+      "dataType": "Branded",
+      "portion": "1 tsp",
+      "grams": 2.0,
+      "per100g": {"kcal": 0, "carbs": 0, "protein": 0, "fat": 0, "sugar": "not listed", "fiber": "not listed"}
+    },
+    {
+      "item": "dried_tea",
+      "fdcId": null,
+      "note": "No separate USDA dried-tea entry. Estimated from dry tea leaves FDC 2641433 at 2 g.",
+      "grams": 2.0
+    },
+    {
+      "item": "matcha_powder",
+      "fdcId": 2329810,
+      "description": "ORGANIC MATCHA POWDER",
+      "dataType": "Branded",
+      "portion": "1 tsp",
+      "grams": 2.0,
+      "per100g": {"kcal": 250, "carbs": 50, "protein": 50, "fat": 0, "sugar": 0, "fiber": 0},
+      "caffeineMg": 70,
+      "caffeineNote": "USDA lists no matcha caffeine. 70 mg is the locked prepared-matcha value."
+    },
+    {
+      "item": "vanilla_pod",
+      "fdcId": 2031308,
+      "description": "VANILLA BEANS",
+      "dataType": "Branded",
+      "portion": "2 pods about 3 g, so 1 pod = 1.5 g",
+      "grams": 1.5,
+      "per100g": {"kcal": 333, "carbs": 33.33, "protein": 0, "fat": 0, "sugar": 33.33, "fiber": 33.3},
+      "note": "SR Legacy has vanilla extract (FDC 173471), not a vanilla bean."
+    }
+  ],
+  "lockedDrinksNotInPhase1": [
+    {
+      "drink": "matcha",
+      "fdcId": 2329810,
+      "grams": 2.0,
+      "caffeineMg": 70
+    },
+    {
+      "drink": "matcha_latte",
+      "matchaFdcId": 2329810,
+      "milkFdcId": 171265,
+      "milkDescription": "Milk, whole, 3.25% milkfat, with added vitamin D",
+      "servingMl": 350,
+      "caffeineMg": 70
+    },
+    {
+      "drink": "americano",
+      "note": "No USDA americano entry. Locked caffeine is about 197 mg, estimated from espresso FDC 171891 (60 g, 212 mg/100 g) plus brewed coffee FDC 171890 (175 g, 40 mg/100 g).",
+      "caffeineMg": 197
+    }
+  ]
+}

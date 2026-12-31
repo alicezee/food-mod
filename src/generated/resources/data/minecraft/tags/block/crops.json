@@ -1,0 +1,14 @@
+{
+  "values": [
+    "foodmod:jalapeno_crop",
+    "foodmod:coffee_crop",
+    "foodmod:tomato_crop",
+    "foodmod:lettuce_crop",
+    "foodmod:garlic_crop",
+    "foodmod:onion_crop",
+    "foodmod:soybean_crop",
+    "foodmod:oat_crop",
+    "foodmod:rice_crop",
+    "foodmod:basil_crop"
+  ]
+}

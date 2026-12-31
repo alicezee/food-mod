@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_oats": {
+      "conditions": {
+        "items": [
+          {
+            "items": "foodmod:oats"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "foodmod:oat_seeds"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_oats"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "foodmod:oat_seeds"
+    ]
+  }
+}

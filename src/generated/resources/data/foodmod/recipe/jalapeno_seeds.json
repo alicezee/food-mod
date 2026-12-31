@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "foodmod:jalapeno"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "foodmod:jalapeno_seeds"
+  }
+}
